@@ -1,62 +1,58 @@
 #include "sender.h"
 
 #include "framing.h"
+#include "market_data.pb.h"
+#include <atomic>
 #include <chrono>
 #include <iostream>
-#include <mutex>
-#include <stdexcept>
-#include <string>
 #include <thread>
 #include <utility>
 
 namespace Sender {
 
-void run(const networkFrame::TcpSocket &connection_socket, const networkFrame::UdpSocket &udp_publisher,
-         std::queue<wire::MarketInfo> &info_queue,
+void run(const networkFrame::TcpSocket &connection_socket, std::queue<wire::MarketInfo> &info_queue,
          SpinLock &lock, const std::atomic<bool> &running, std::atomic_int32_t &info_queue_size) {
-    constexpr auto kFillDelay = std::chrono::milliseconds(1);
-    std::string payload;
     while (true) {
-        const bool accepting_messages = running.load();
-        if (info_queue_size.load() == 0) {
-            if (!accepting_messages) {
-                break;
+        if (info_queue_size == 0) {
+            const bool done = !running.load();
+            if (done) {
+                break; // producers finished and nothing left
             }
+
             continue;
         }
 
-        wire::MarketInfo info;
-        {
-            const std::lock_guard queue_lock(lock);
-            info = std::move(info_queue.front());
+        bool by_batch = true;
+
+        lock.lock(); // lock the queue, start to drain
+
+        if (!by_batch) {
+            wire::MarketInfo info = std::move(info_queue.front());
             info_queue.pop();
             info_queue_size--;
-        }
+            lock.unlock(); // never hold the lock across the (blocking) send
 
-        const auto body = info.body_case();
-        if (body == wire::MarketInfo::BODY_NOT_SET) {
-            continue;
-        }
-        if (body == wire::MarketInfo::kSnapshot || body == wire::MarketInfo::kFill) {
+            /*
+            The MarketInfo envelope goes on the wire as-is; the client
+            discriminates via body_case().
+             */
             if (!networkFrame::send_message(connection_socket, info)) {
                 std::cerr << "[sender] client disconnected\n";
                 break;
             }
-            if (body == wire::MarketInfo::kSnapshot) {
-                continue;
+        } else {
+            // by batch
+            std::vector<wire::MarketInfo> infos;
+            while (info_queue.size()) {
+                infos.push_back(std::move(info_queue.front()));
+                info_queue.pop();
+                info_queue_size--;
             }
-            std::this_thread::sleep_for(kFillDelay);
-        }
-
-        if (!info.SerializeToString(&payload)) {
-            std::cerr << "[sender] failed to serialize UDP message\n";
-            break;
-        }
-        try {
-            udp_publisher.send_datagram(payload.data(), payload.size());
-        } catch (const std::runtime_error &error) {
-            std::cerr << "[sender] " << error.what() << '\n';
-            break;
+            lock.unlock();
+            if (!networkFrame::send_message(connection_socket, infos)) {
+                std::cerr << "[sender] client disconnected\n";
+                break;
+            }
         }
     }
     std::cout << "[sender] exiting\n";

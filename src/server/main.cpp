@@ -101,10 +101,8 @@ int main() {
     std::atomic<bool> running{true};
 
     const auto start = std::chrono::steady_clock::now();
-    std::thread sender_thread([&] {
-        Sender::run(connection_socket, udp_publisher, info_queue, spin_lock, running,
-                    info_queue_size);
-    });
+    std::thread sender_thread(
+        [&] { Sender::run(connection_socket, info_queue, spin_lock, running, info_queue_size); });
 
     std::thread feed_thread([&] {
         MarketDataFeedListener::run(feed, manager, instruments, info_queue, spin_lock, seq,
