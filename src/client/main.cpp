@@ -62,19 +62,19 @@ void receive_public_feed(const networkFrame::UdpSocket &subscriber,
     std::array<char, 65536> buffer;
     wire::MarketInfo info;
     std::uint64_t last_public_seq = 0;
-    pollfd socket_ready{subscriber.fd(), POLLIN, 0};
+    pollfd watched_socket{subscriber.fd(), POLLIN, 0};
     while (!shutdown_requested.load()) {
-        const int ready = ::poll(&socket_ready, 1, kUdpPollTimeoutMs);
+        const int ready = ::poll(&watched_socket, 1, kUdpPollTimeoutMs);
         if (shutdown_requested.load()) {
             break;
         }
         if (ready < 0 && errno == EINTR) {
             continue;
         }
-        if (ready < 0 || (socket_ready.revents & (POLLERR | POLLHUP | POLLNVAL)) != 0) {
+        if (ready < 0 || (watched_socket.revents & (POLLERR | POLLHUP | POLLNVAL)) != 0) {
             throw std::runtime_error("UDP poll failed");
         }
-        if ((socket_ready.revents & POLLIN) == 0) {
+        if ((watched_socket.revents & POLLIN) == 0) {
             continue;
         }
 

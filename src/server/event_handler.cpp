@@ -2,24 +2,24 @@
 
 namespace EventHandler {
 
-void apply_event(OrderBookManager &mgr, std::unordered_map<InstrumentId, Instrument> &instruments,
+bool apply_event(OrderBookManager &mgr, std::unordered_map<InstrumentId, Instrument> &instruments,
                  const feeder::FeedEvent &ev) {
     auto it = instruments.find(ev.order.intrumentid_);
     if (it == instruments.end())
-        return;
+        return false;
     Instrument &instrument = it->second;
     Order order = ev.order; // apply_add_order takes Order& -> needs an lvalue
     switch (ev.action) {
     case feeder::FeedAction::ADD:
-        mgr.apply_add_order(order, instrument);
-        break;
+        return mgr.apply_add_order(order, instrument);
     case feeder::FeedAction::REMOVE:
-        mgr.apply_remove_order(order.order_id);
-        break;
+        return mgr.apply_remove_order(order.order_id);
     case feeder::FeedAction::REPLACE:
-        mgr.apply_replace_order(order, instrument);
-        break;
+        return mgr.apply_replace_order(order, instrument);
+    case feeder::FeedAction::FILL:
+        return mgr.apply_fill(ev.order);
     }
+    return false;
 }
 
 std::optional<feeder::FeedEvent> next_event(std::ifstream &feed) {

@@ -53,4 +53,5 @@ struct OrderBookManager {
     bool apply_add_order(Order &order, Instrument &instrument);
     bool apply_remove_order(OrderId order_id);
     bool apply_replace_order(Order new_order, Instrument &instrument);
+    bool apply_fill(const Order &fill);
 };

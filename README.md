@@ -31,6 +31,10 @@ cd build
 ./md_client [host]     # terminal 2: connects (default 127.0.0.1)
 ```
 
+To replay two synthetic fills, start the server with `./md_server ../data/feed_fills.csv`
+from `build/`, then start `./md_client` in a second terminal. The client prints the private
+fills and skips their public copies when TCP delivers them first.
+
 ## Sample output
 
 | Server — streams events, answers snapshot requests | Client — mirrors the book from snapshot + deltas |

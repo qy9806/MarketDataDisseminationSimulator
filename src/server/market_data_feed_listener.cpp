@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <iostream>
+#include <mutex>
 #include <thread>
 #include <utility>
 
@@ -21,17 +22,32 @@ void run(std::ifstream &feed, OrderBookManager &manager,
         Book mutation + seq bump under the lock, so the request listener sees
         a consistent (book, seq) pair when it snapshots.
          */
-        lock.lock();
-        EventHandler::apply_event(manager, instruments, *ev);
-        const uint64_t s = ++seq;
-        lock.unlock();
+        uint64_t s;
+        {
+            const std::lock_guard book_lock(lock);
+            const bool applied = EventHandler::apply_event(manager, instruments, *ev);
+            if (!applied && ev->action == feeder::FeedAction::FILL) {
+                continue;
+            }
+            s = ++seq;
+        }
 
         // Build the wire message off the shared state (no lock needed here).
         wire::MarketInfo info;
-        wire::MarketAction *action = info.mutable_action();
-        action->set_seq(s);
-        action->set_action(Translate::to_wire_action(ev->action));
-        *action->mutable_order() = Translate::to_wire(ev->order);
+        if (ev->action == feeder::FeedAction::FILL) {
+            auto *fill = info.mutable_fill();
+            fill->set_match_id(ev->match_id);
+            fill->set_order_id(ev->order.order_id);
+            fill->set_fill_instrument(ev->order.intrumentid_);
+            fill->set_fill_price(ev->order.price);
+            fill->set_fill_quantity(ev->order.quantity);
+            fill->set_seq(s);
+        } else {
+            auto *action = info.mutable_action();
+            action->set_seq(s);
+            action->set_action(Translate::to_wire_action(ev->action));
+            *action->mutable_order() = Translate::to_wire(ev->order);
+        }
 
         // Hand off to the sender.
         lock.lock();
