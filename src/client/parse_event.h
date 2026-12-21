@@ -13,5 +13,6 @@ namespace wire = MarketDataDisseminationProtoBuff;  // generated protobuf types
 
 void print_snapshot(const wire::Snapshot& snap);
 void print_action(const wire::MarketAction& action);
+void print_fill(const wire::Fill& fill, const char* channel);
 
 }  // namespace ParseEvent

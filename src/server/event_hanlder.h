@@ -11,8 +11,8 @@
 // EventHandler: drives the authoritative book from the feed. Protobuf-free.
 namespace EventHandler {
 
-// Dispatch one feed event onto the book: ADD/REMOVE/REPLACE -> the matching apply_*.
-void apply_event(OrderBookManager& mgr,
+// Apply a feed event to the authoritative book.
+bool apply_event(OrderBookManager& mgr,
                  std::unordered_map<InstrumentId, Instrument>& instruments,
                  const feeder::FeedEvent& ev);
 

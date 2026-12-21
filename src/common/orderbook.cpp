@@ -70,3 +70,20 @@ bool OrderBookManager::apply_replace_order(Order new_order, Instrument &instrume
     }
     return apply_add_order(new_order, instrument);
 }
+
+bool OrderBookManager::apply_fill(const Order &fill) {
+    auto entry = OrderEntry_map.find(fill.order_id);
+    if (entry == OrderEntry_map.end()) {
+        return false;
+    }
+    auto &order = *entry->second.order_ptr;
+    if (order.intrumentid_ != fill.intrumentid_ || order.side_ != fill.side_ ||
+        fill.quantity == 0 || fill.quantity > order.quantity) {
+        return false;
+    }
+    if (fill.quantity == order.quantity) {
+        return apply_remove_order(fill.order_id);
+    }
+    order.quantity -= fill.quantity;
+    return true;
+}

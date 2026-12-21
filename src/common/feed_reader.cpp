@@ -12,6 +12,7 @@ bool parse_action(const std::string& s, FeedAction& out) {
     if (s == "ADD") { out = FeedAction::ADD; return true; }
     if (s == "REMOVE") { out = FeedAction::REMOVE; return true; }
     if (s == "REPLACE") { out = FeedAction::REPLACE; return true; }
+    if (s == "FILL") { out = FeedAction::FILL; return true; }
     return false;  // also rejects the "action" header cell
 }
 
@@ -40,10 +41,17 @@ std::optional<FeedEvent> parse_feed_line(const std::string& line) {
     if (!parse_action(action_s, action)) return std::nullopt;
     if (!parse_side(side_s, side)) return std::nullopt;
 
+    std::string match_id;
+    if (action == FeedAction::FILL) {
+        std::getline(ss, match_id, ',');
+        if (match_id.ends_with('\r')) match_id.pop_back();
+        if (match_id.empty()) return std::nullopt;
+    }
+
     try {
         uint64_t price = std::stoull(price_s);
         uint64_t quantity = std::stoull(qty_s);
-        return FeedEvent{action, Order(order_id, price, quantity, side, instrument)};
+        return FeedEvent{action, Order(order_id, price, quantity, side, instrument), match_id};
     } catch (const std::exception&) {
         return std::nullopt;  // non-numeric price/qty
     }

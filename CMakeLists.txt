@@ -56,4 +56,4 @@ add_executable(md_client
   src/client/main.cpp
   src/client/parse_event.cpp
 )
-target_link_libraries(md_client PRIVATE md_common)
+target_link_libraries(md_client PRIVATE md_common Threads::Threads)

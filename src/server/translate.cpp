@@ -1,5 +1,7 @@
 #include "translate.h"
 
+#include <stdexcept>
+
 namespace Translate {
 
 wire::Side to_wire_side(Side s) { return s == Side::BUY ? wire::BUY : wire::SELL; }
@@ -9,8 +11,9 @@ wire::Action to_wire_action(feeder::FeedAction a) {
     case feeder::FeedAction::ADD:     return wire::ADD;
     case feeder::FeedAction::REMOVE:  return wire::REMOVE;
     case feeder::FeedAction::REPLACE: return wire::REPLACE;
+    case feeder::FeedAction::FILL:    break;
     }
-    return wire::ADD;
+    throw std::logic_error("Expected an order action");
 }
 
 wire::Order to_wire(const Order& o) {
