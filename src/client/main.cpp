@@ -1,7 +1,6 @@
 #include <array>
 #include <atomic>
 #include <cerrno>
-#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
@@ -21,13 +20,11 @@
 
 namespace {
 namespace wire = MarketDataDisseminationProtoBuff;
-using Clock = std::chrono::steady_clock;
 
 constexpr std::uint16_t kTcpPort = 9001;
 constexpr std::uint16_t kUdpPort = 9002;
 constexpr char kMulticastGroup[] = "239.255.0.1";
-constexpr auto kUdpPollInterval = std::chrono::milliseconds(10);
-constexpr auto kUdpDrainWindow = std::chrono::milliseconds(50);
+constexpr int kUdpPollTimeoutMs = 10;
 
 struct PrivateFills {
     std::mutex mutex;
@@ -59,19 +56,18 @@ void receive_private_feed(const networkFrame::TcpSocket &connection, PrivateFill
     }
 }
 
-void receive_public_feed(const networkFrame::UdpSocket &subscriber, const std::atomic<bool> &tcp_closed,
-                         PrivateFills &private_fills, std::mutex &output_mutex) {
+void receive_public_feed(const networkFrame::UdpSocket &subscriber,
+                         const std::atomic<bool> &shutdown_requested, PrivateFills &private_fills,
+                         std::mutex &output_mutex) {
     std::array<char, 65536> buffer;
     wire::MarketInfo info;
     std::uint64_t last_public_seq = 0;
     pollfd socket_ready{subscriber.fd(), POLLIN, 0};
-    auto drain_deadline = Clock::time_point::max();
-
-    while (Clock::now() < drain_deadline) {
-        if (tcp_closed.load() && drain_deadline == Clock::time_point::max()) {
-            drain_deadline = Clock::now() + kUdpDrainWindow;
+    while (!shutdown_requested.load()) {
+        const int ready = ::poll(&socket_ready, 1, kUdpPollTimeoutMs);
+        if (shutdown_requested.load()) {
+            break;
         }
-        const int ready = ::poll(&socket_ready, 1, static_cast<int>(kUdpPollInterval.count()));
         if (ready < 0 && errno == EINTR) {
             continue;
         }
@@ -122,11 +118,11 @@ int main(int argc, char **argv) {
 
         PrivateFills private_fills;
         std::mutex output_mutex;
-        std::atomic<bool> tcp_closed{false};
+        std::atomic<bool> shutdown_requested{false};
         bool udp_failed = false;
         std::thread udp_thread([&] {
             try {
-                receive_public_feed(subscriber, tcp_closed, private_fills, output_mutex);
+                receive_public_feed(subscriber, shutdown_requested, private_fills, output_mutex);
             } catch (const std::exception &error) {
                 udp_failed = true;
                 connection.shutdown_read();
@@ -143,7 +139,7 @@ int main(int argc, char **argv) {
             const std::lock_guard output_lock(output_mutex);
             std::cerr << "[client] " << error.what() << '\n';
         }
-        tcp_closed.store(true);
+        shutdown_requested.store(true);
         udp_thread.join();
 
         std::cout << "[client] stream closed\n";
