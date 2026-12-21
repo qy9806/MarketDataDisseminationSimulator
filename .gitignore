@@ -10,5 +10,6 @@ compile_commands.json
 .cache/
 .claude/
 .vscode/
+/memory/
 build-prof/
 CLAUDE.md
