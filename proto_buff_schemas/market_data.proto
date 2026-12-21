@@ -23,6 +23,7 @@ message Fill {
   uint64 fill_price      = 3;
   uint64 fill_quantity   = 4;
   string order_id        = 5;
+  uint64 seq             = 6;
 }
 
 
@@ -30,7 +31,7 @@ enum Action {
   ADD     = 0;  
   REMOVE  = 1;  
   REPLACE = 2;  
-  FILL = 3;
+  reserved 3;
 }
 
 message MarketAction {
@@ -59,10 +60,11 @@ e.g. after detecting a sequence gap. No fields -- it's just the trigger.
 message SnapshotRequest {
 }
 
-// message body, either a snapshot or a market action.
+// One snapshot, market action, or fill.
 message MarketInfo {
   oneof body {
     Snapshot     snapshot = 1;
     MarketAction action   = 2;
+    Fill         fill     = 3;
   }
 }
