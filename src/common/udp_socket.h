@@ -21,6 +21,7 @@ class UdpSocket {
 
     void send_datagram(const void *buffer, std::size_t length) const;
     std::size_t recv_datagram(void *buffer, std::size_t capacity) const;
+    int fd() const { return fd_; }
 
   private:
     enum class Role { Publisher, Subscriber };

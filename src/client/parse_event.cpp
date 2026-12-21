@@ -46,4 +46,11 @@ void print_action(const wire::MarketAction& action) {
               << " qty=" << o.quantity() << "\n";
 }
 
+void print_fill(const wire::Fill& fill, const char* channel) {
+    std::cout << "[client] " << channel << " FILL seq=" << fill.seq()
+              << " match_id=" << fill.match_id() << " order_id=" << fill.order_id()
+              << " " << fill.fill_instrument() << " price=" << fill.fill_price()
+              << " qty=" << fill.fill_quantity() << '\n';
+}
+
 }  // namespace ParseEvent
