@@ -6,7 +6,6 @@
 #include <mutex>
 #include <stdexcept>
 #include <string>
-#include <thread>
 #include <utility>
 
 namespace Sender {
@@ -45,7 +44,9 @@ void run(const networkFrame::TcpSocket &connection_socket, const networkFrame::U
             if (body == wire::MarketInfo::kSnapshot) {
                 continue;
             }
-            std::this_thread::sleep_for(kFillDelay);
+            const auto deadline = std::chrono::steady_clock::now() + kFillDelay;
+            while (std::chrono::steady_clock::now() < deadline) {
+            }
         }
 
         if (!info.SerializeToString(&payload)) {
