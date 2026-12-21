@@ -53,8 +53,10 @@ TcpSocket TcpSocket::listen_on(uint16_t port, int backlog) {
         ::close(fd);
         fail("bind");
     }
-    // step-4: call bind to claim the addres we declared through the file descriptor
-    //  bind returns 0 on  sccesss, if succeded, we now bind the socket to the port
+    /*
+    step-4: call bind to claim the addres we declared through the file descriptor
+     bind returns 0 on  sccesss, if succeded, we now bind the socket to the port
+     */
 
     if (::listen(fd, backlog) < 0) {
         ::close(fd);
@@ -67,10 +69,12 @@ TcpSocket TcpSocket::accept() const {
     int connection_socket_fd =
         ::accept(fd_, nullptr, nullptr); // blocks until a client connects, >=0 on success
 
-    // step-1 accept() runs on the listening socket (fd_). it pulls one completed
-    //        connection off the queue and hands back a NEW fd for that connection socket
-    //        (distinct from fd_, which keeps listening for more clients).
-    //        nullptr, nullptr = we don't bother capturing the client's addr/port.
+    /*
+    step-1 accept() runs on the listening socket (fd_). it pulls one completed
+           connection off the queue and hands back a NEW fd for that connection socket
+           (distinct from fd_, which keeps listening for more clients).
+           nullptr, nullptr = we don't bother capturing the client's addr/port.
+     */
 
     if (connection_socket_fd < 0)
         fail("accept");
@@ -78,8 +82,10 @@ TcpSocket TcpSocket::accept() const {
     int yes = 1;
     ::setsockopt(connection_socket_fd, IPPROTO_TCP, TCP_NODELAY, &yes,
                  sizeof(yes)); // disable Nagle on THIS connection
-    // step-2 TCP_NODELAY is per-connection, so set it on conn (not the listener).
-    //        flush small writes out immediately - we want latency over batching.
+    /*
+    step-2 TCP_NODELAY is per-connection, so set it on conn (not the listener).
+           flush small writes out immediately - we want latency over batching.
+     */
     /* what is nagle?, i notice th esocket setup option is different form listiening port,
     wha tis IPPROTO_TCP vs SOL_SOCKET? and whjat does tcp nodelay  configure?  it fluses all teh
     packet int eh socket immediately upon receive?
@@ -94,8 +100,10 @@ TcpSocket TcpSocket::connect_to(const std::string &host, uint16_t port) {
     hints.ai_family = AF_INET;       // IPV4
     hints.ai_socktype = SOCK_STREAM; // TCP
 
-    // step-1 hints is a FILTER telling getaddrinfo what kind of address we want back
-    //        (here: IPv4 + TCP). the {} zeroes the rest of the struct.
+    /*
+    step-1 hints is a FILTER telling getaddrinfo what kind of address we want back
+           (here: IPv4 + TCP). the {} zeroes the rest of the struct.
+     */
 
     addrinfo *res = nullptr;
     const std::string port_str = std::to_string(port);
@@ -103,10 +111,12 @@ TcpSocket TcpSocket::connect_to(const std::string &host, uint16_t port) {
         fail("getaddrinfo");
     }
 
-    // step-2 getaddrinfo resolves host + port (e.g. "127.0.0.1" / "localhost" + "9001")
-    //        into a linked-list of candidate address structs (res). this is the name-
-    //        resolution step (handles DNS too). returns 0 on success. NOTE: no bind() -
-    //        the client's local ephemeral port is auto-assigned by connect() below.
+    /*
+    step-2 getaddrinfo resolves host + port (e.g. "127.0.0.1" / "localhost" + "9001")
+           into a linked-list of candidate address structs (res). this is the name-
+           resolution step (handles DNS too). returns 0 on success. NOTE: no bind() -
+           the client's local ephemeral port is auto-assigned by connect() below.
+     */
 
     /* so essentialy getaddrinfo is a syscall underthe hood to see if oskernal can resovle
     this address to a real conenction port or what? and it binds the actual resovled addrinto
@@ -123,9 +133,11 @@ TcpSocket TcpSocket::connect_to(const std::string &host, uint16_t port) {
         ::close(fd);
         fd = -1;
     }
-    // step-3 a host can resolve to MULTIPLE addresses, so walk the list: make a socket,
-    //        try to connect(). first one that succeeds -> break. if it fails, close this
-    //        fd and try the next candidate.
+    /*
+    step-3 a host can resolve to MULTIPLE addresses, so walk the list: make a socket,
+           try to connect(). first one that succeeds -> break. if it fails, close this
+           fd and try the next candidate.
+     */
     /* but for our case we wil be only rinng the look for one right, since we runnign our host
     only one instance on given address/port
     */
@@ -140,7 +152,7 @@ TcpSocket TcpSocket::connect_to(const std::string &host, uint16_t port) {
     // step-5 TCP_NODELAY per-connection again - send small writes out immediately
 
     /* so it reutrns the client' side connection socket? client side only have on socket rihgt , no
-     * listening socket */
+    listening socket */
     return TcpSocket(fd); // step-6 wrap the connection-socket fd and return it
 }
 

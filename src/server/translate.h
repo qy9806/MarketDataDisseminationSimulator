@@ -6,8 +6,10 @@
 #include "market_data.pb.h"
 #include "orderbook.h"
 
-// Translate: the seam between the internal book model and the wire format.
-// The ONLY module that includes both orderbook.h and the generated protobuf.
+/*
+Translate: the seam between the internal book model and the wire format.
+The ONLY module that includes both orderbook.h and the generated protobuf.
+ */
 namespace Translate {
 
 namespace wire = MarketDataDisseminationProtoBuff;  // generated protobuf types

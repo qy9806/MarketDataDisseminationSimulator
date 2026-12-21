@@ -18,6 +18,7 @@ find_package(Threads REQUIRED)
 # Shared library: transport + framing (+ generated protobuf, attached below).
 add_library(md_common
   src/common/tcp_socket.cpp
+  src/common/udp_socket.cpp
   src/common/framing.cpp
   src/common/orderbook.cpp
   src/common/feed_reader.cpp

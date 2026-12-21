@@ -22,7 +22,7 @@ void run(const networkFrame::TcpSocket &connection_socket, std::queue<wire::Mark
             continue;
         }
 
-        int by_batch = false;
+        bool by_batch = true;
 
         lock.lock(); // lock the queue, start to drain
 
@@ -32,8 +32,10 @@ void run(const networkFrame::TcpSocket &connection_socket, std::queue<wire::Mark
             info_queue_size--;
             lock.unlock(); // never hold the lock across the (blocking) send
 
-            // The MarketInfo envelope goes on the wire as-is; the client
-            // discriminates via body_case().
+            /*
+            The MarketInfo envelope goes on the wire as-is; the client
+            discriminates via body_case().
+             */
             if (!networkFrame::send_message(connection_socket, info)) {
                 std::cerr << "[sender] client disconnected\n";
                 break;

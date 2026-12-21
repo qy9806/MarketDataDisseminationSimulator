@@ -17,11 +17,20 @@ message Order {
   string instrument = 5;
 }
 
+message Fill {
+  string match_id        = 1;
+  string fill_instrument = 2;
+  uint64 fill_price      = 3;
+  uint64 fill_quantity   = 4;
+  string order_id        = 5;
+}
+
 
 enum Action {
   ADD     = 0;  
   REMOVE  = 1;  
   REPLACE = 2;  
+  FILL = 3;
 }
 
 message MarketAction {
@@ -43,8 +52,10 @@ message Snapshot {
   repeated InstrumentBook books = 2;
 }
 
-// Client -> server: ask for a fresh full-book Snapshot (all instruments),
-// e.g. after detecting a sequence gap. No fields -- it's just the trigger.
+/*
+Client -> server: ask for a fresh full-book Snapshot (all instruments),
+e.g. after detecting a sequence gap. No fields -- it's just the trigger.
+ */
 message SnapshotRequest {
 }
 

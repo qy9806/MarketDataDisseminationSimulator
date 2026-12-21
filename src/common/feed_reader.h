@@ -17,8 +17,10 @@ struct FeedEvent {
     Order order;
 };
 
-// Parse one CSV row "action,order_id,instrument,side,price,quantity" into an event.
-// Returns nullopt on a blank line, the header row, or any malformed field.
+/*
+Parse one CSV row "action,order_id,instrument,side,price,quantity" into an event.
+Returns nullopt on a blank line, the header row, or any malformed field.
+ */
 std::optional<FeedEvent> parse_feed_line(const std::string& line);
 
 // Read a whole CSV feed file into an ordered list of events (bad/header rows skipped).

@@ -9,12 +9,14 @@
 #include "orderbook.h"
 #include "spin_lock.h"
 
-// Producer thread #1: the market-data feed. Streams the CSV, applies each event
-// to the authoritative book, and pushes a MarketInfo(action) onto the shared
-// queue for the sender to drain. Returns when the feed is exhausted.
-//
-// `lock` is the shared spin lock guarding book mutation + `seq` bump + queue
-// push (same lock the request listener and sender use).
+/*
+Producer thread #1: the market-data feed. Streams the CSV, applies each event
+to the authoritative book, and pushes a MarketInfo(action) onto the shared
+queue for the sender to drain. Returns when the feed is exhausted.
+
+`lock` is the shared spin lock guarding book mutation + `seq` bump + queue
+push (same lock the request listener and sender use).
+ */
 namespace MarketDataFeedListener {
 
 namespace wire = MarketDataDisseminationProtoBuff; // generated protobuf types

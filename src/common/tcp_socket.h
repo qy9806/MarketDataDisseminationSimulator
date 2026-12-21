@@ -7,8 +7,10 @@
 
 namespace networkFrame {
 
-// Thin RAII wrapper around a POSIX TCP socket file descriptor.
-// Non-copyable, movable. The whole "protocol" lives above this in framing.h.
+/*
+Thin RAII wrapper around a POSIX TCP socket file descriptor.
+Non-copyable, movable. The whole "protocol" lives above this in framing.h.
+ */
 class TcpSocket {
   public:
     TcpSocket() = default;
@@ -24,14 +26,18 @@ class TcpSocket {
     // Client side: connect to host:port.
     static TcpSocket connect_to(const std::string &host, uint16_t port);
 
-    // Loop until exactly `len` bytes are sent / received.
-    // Returns false on error or peer close before `len` bytes.
+    /*
+    Loop until exactly `len` bytes are sent / received.
+    Returns false on error or peer close before `len` bytes.
+     */
     bool send_all(const void *buf, size_t len) const;
     bool recv_all(void *buf, size_t len) const;
 
-    // Half-close the READ direction. Unblocks another thread parked in recv_all
-    // on this same fd (its recv returns 0/EOF) while leaving the write half open
-    // -- lets a sender thread keep writing during a clean listener shutdown.
+    /*
+    Half-close the READ direction. Unblocks another thread parked in recv_all
+    on this same fd (its recv returns 0/EOF) while leaving the write half open
+    -- lets a sender thread keep writing during a clean listener shutdown.
+     */
     void shutdown_read() const;
 
     bool valid() const { return fd_ >= 0; }

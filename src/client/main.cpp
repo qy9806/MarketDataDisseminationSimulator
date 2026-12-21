@@ -1,10 +1,13 @@
-// Phase 3 subscriber: read a stream of MarketInfo envelopes and dispatch on
-// body_case(). Every 3rd action received, send a SnapshotRequest back on the
-// same socket (gap-recovery style); the server answers with a snapshot that
-// arrives inline in the stream.
-//   MarketInfo{snapshot} -> print the whole book
-//   MarketInfo{action}   -> print the event
+/*
+Phase 3 subscriber: read a stream of MarketInfo envelopes and dispatch on
+body_case(). Every 3rd action received, send a SnapshotRequest back on the
+same socket (gap-recovery style); the server answers with a snapshot that
+arrives inline in the stream.
+  MarketInfo{snapshot} -> print the whole book
+  MarketInfo{action}   -> print the event
+ */
 
+#include <climits>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
@@ -18,7 +21,7 @@
 namespace {
 namespace wire = MarketDataDisseminationProtoBuff;  // generated protobuf types
 constexpr uint16_t kPort = 9001;
-constexpr int kRequestEvery = 3;  // send a SnapshotRequest per N actions
+constexpr int kRequestEvery = INT_MAX;  // benchmark mode: never request snapshots
 }  // namespace
 
 int main(int argc, char** argv) {

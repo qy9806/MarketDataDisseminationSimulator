@@ -16,8 +16,10 @@ void apply_event(OrderBookManager& mgr,
                  std::unordered_map<InstrumentId, Instrument>& instruments,
                  const feeder::FeedEvent& ev);
 
-// Pull the next parseable event off the feed, skipping header/blank/bad rows.
-// Returns nullopt at end of file.
+/*
+Pull the next parseable event off the feed, skipping header/blank/bad rows.
+Returns nullopt at end of file.
+ */
 std::optional<feeder::FeedEvent> next_event(std::ifstream& feed);
 
 }  // namespace EventHandler

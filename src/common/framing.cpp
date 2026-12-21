@@ -24,9 +24,11 @@ bool send_message(const TcpSocket &sock, const google::protobuf::MessageLite &ms
         return false;
     }
 
-    // serize the msg to raw bytes?  why you pass buf.data() + 4?
-    // buf.data() reutrn a ptr too origins start of buff , but does this operation also copy
-    // the  rest of rntire of payuload? basicaly it put msg (serilzied) start form 5th ?
+    /*
+    serize the msg to raw bytes?  why you pass buf.data() + 4?
+    buf.data() reutrn a ptr too origins start of buff , but does this operation also copy
+    the  rest of rntire of payuload? basicaly it put msg (serilzied) start form 5th ?
+     */
     return sock.send_all(buf.data(), buf.size());
 }
 bool send_message(const TcpSocket &sock, const std::vector<wire::MarketInfo> &msgs) {
