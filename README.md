@@ -41,3 +41,11 @@ replacements, removals, and partial and full fills.
 [client] TCP private fill received, strategy callback triggered | seq=2 match_id=DEMO-M1 order_id=DEMO1 AAPL price=10000 qty=3
 [client] UDP duplicate public fill skipped (already received on TCP) | seq=2 match_id=DEMO-M1 order_id=DEMO1 AAPL price=10000 qty=3
 ```
+
+### Server
+
+![Server replay output](sample/server.png)
+
+### Client
+
+![Client output showing private fill callbacks and skipped public duplicates](sample/client.png)
