@@ -45,12 +45,13 @@ void receive_private_feed(const networkFrame::TcpSocket &connection, PrivateFill
             bool first_private_fill;
             {
                 const std::lock_guard fill_lock(private_fills.mutex);
-                first_private_fill = private_fills.ids.emplace(fill.match_id(), fill.order_id()).second;
+                first_private_fill =
+                    private_fills.ids.emplace(fill.match_id(), fill.order_id()).second;
             }
             if (first_private_fill) {
                 update_strategy(fill);
                 const std::lock_guard output_lock(output_mutex);
-                ParseEvent::print_fill(fill, "TCP");
+                ParseEvent::print_fill(fill, "TCP private fill received, strategy callback triggered");
             }
         }
     }
@@ -88,7 +89,8 @@ void receive_public_feed(const networkFrame::UdpSocket &subscriber,
         if (info.has_fill()) {
             const auto &fill = info.fill();
             const std::lock_guard fill_lock(private_fills.mutex);
-            already_received_privately = private_fills.ids.contains({fill.match_id(), fill.order_id()});
+            already_received_privately =
+                private_fills.ids.contains({fill.match_id(), fill.order_id()});
         }
 
         const auto seq = info.has_fill() ? info.fill().seq() : info.action().seq();
@@ -102,8 +104,10 @@ void receive_public_feed(const networkFrame::UdpSocket &subscriber,
         }
         if (info.has_action()) {
             ParseEvent::print_action(info.action());
-        } else if (!already_received_privately) {
-            ParseEvent::print_fill(info.fill(), "UDP");
+        } else {
+            ParseEvent::print_fill(info.fill(), already_received_privately
+                ? "UDP duplicate public fill skipped (already received on TCP)"
+                : "UDP public fill received");
         }
     }
 }
